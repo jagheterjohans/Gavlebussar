@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gävlebussar | Realtid</title>
+
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #101820;
+      color: #fff;
+    }
+
+    header {
+      height: 65px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #182630;
+      border-bottom: 1px solid #30414c;
+    }
+
+    header h1 {
+      font-size: 19px;
+      margin: 0;
+      letter-spacing: 1px;
+    }
+
+    .status {
+      color: #a4b5bd;
+      font-size: 12px;
+    }
+
+    main {
+      display: flex;
+      height: calc(100vh - 65px);
+    }
+
+    aside {
+      width: 280px;
+      padding: 22px;
+      background: #182630;
+      flex-shrink: 0;
+    }
+
+    aside h2 {
+      font-size: 13px;
+      color: #9aadb8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .count {
+      font-size: 42px;
+      font-weight: bold;
+      margin: 25px 0 5px;
+    }
+
+    .description {
+      color: #9aadb8;
+      font-size: 13px;
+    }
+
+    #map {
+      flex: 1;
+      min-width: 0;
+    }
+
+    @media (max-width: 600px) {
+      aside { width: 125px; padding: 12px; }
+      .count { font-size: 30px; }
+      header { padding: 0 12px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>GÄVLEBUSSAR</h1>
+    <span class="status">● SYSTEM ONLINE</span>
+  </header>
+
+  <main>
+    <aside>
+      <h2>Stadstrafik</h2>
+      <div class="count" id="bus-count">0</div>
+      <div class="description">Bussar i trafik</div>
+      <hr style="border-color:#30414c; margin:25px 0">
+      <div class="description">
+        Väntar på anslutning till realtidsdata.
+      </div>
+    </aside>
+
+    <div id="map"></div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    const map = L.map('map').setView([60.6745, 17.1417], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+  </script>
+</body>
+</html>
