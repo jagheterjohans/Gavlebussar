@@ -117,7 +117,9 @@
     const API_URL = 'https://gavle-bussar-data.johanaxelnyman.workers.dev/';
 
     // Här sparar vi kartans bussmarkörer
-    const busMarkers = {};
+   const markers = {};
+  const trails = {};
+  const positions = {};
 
     // Hämtar och visar bussarna
     async function updateBuses() {
