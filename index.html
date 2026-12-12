@@ -5,76 +5,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gävlebussar | Realtid</title>
-
-  <link rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #101820;
-      color: #fff;
-    }
-
-    header {
-      height: 65px;
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #182630;
-      border-bottom: 1px solid #30414c;
-    }
-
-    header h1 {
-      font-size: 19px;
-      margin: 0;
-      letter-spacing: 1px;
-    }
-
-    .status {
-      color: #a4b5bd;
-      font-size: 12px;
-    }
-
-    main {
-      display: flex;
-      height: calc(100vh - 65px);
-    }
-
-    aside {
-      width: 280px;
-      padding: 22px;
-      background: #182630;
-      flex-shrink: 0;
-    }
-
-    aside h2 {
-      font-size: 13px;
-      color: #9aadb8;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-
-    .count {
-      font-size: 42px;
-      font-weight: bold;
-      margin: 25px 0 5px;
-    }
-
-    .description {
-      color: #9aadb8;
-      font-size: 13px;
-    }
-
-    #map {
-      flex: 1;
-      min-width: 0;
-    }
-
+    body { margin: 0; font-family: Arial, sans-serif; background: #101820; color: #fff; }
+    header { height: 65px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; background: #182630; border-bottom: 1px solid #30414c; }
+    header h1 { font-size: 19px; margin: 0; letter-spacing: 1px; }
+    .status { color: #a4b5bd; font-size: 12px; }
+    main { display: flex; height: calc(100vh - 65px); }
+    aside { width: 280px; padding: 22px; background: #182630; flex-shrink: 0; }
+    aside h2 { font-size: 13px; color: #9aadb8; text-transform: uppercase; letter-spacing: 1px; }
+    .count { font-size: 42px; font-weight: bold; margin: 25px 0 5px; }
+    .description { color: #9aadb8; font-size: 13px; }
+    #map { flex: 1; min-width: 0; }
     @media (max-width: 600px) {
       aside { width: 125px; padding: 12px; }
       .count { font-size: 30px; }
@@ -82,46 +25,37 @@
     }
   </style>
 </head>
-
 <body>
   <header>
     <h1>GÄVLEBUSSAR</h1>
     <span class="status" id="system-status">● ANSLUTER...</span>
   </header>
-
   <main>
     <aside>
       <h2>X-trafik</h2>
       <div class="count" id="bus-count">0</div>
       <div class="description">Bussar i realtid</div>
       <hr style="border-color:#30414c; margin:25px 0">
-      <div class="description" id="update-status">
-        Hämtar fordonspositioner...
-      </div>
+      <div class="description" id="update-status">Hämtar fordonspositioner...</div>
     </aside>
-
     <div id="map"></div>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
   <script>
-    // Karta
     const map = L.map('map').setView([60.6745, 17.1417], 11);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
 
-    // Adress till vår Cloudflare Worker
     const API_URL = 'https://gavle-bussar-data.johanaxelnyman.workers.dev/';
 
- // Här sparar vi kartans bussmarkörer
-const busMarkers = {};
-const trails = {};
-const positions = {};
+    const busMarkers = {};
+    const positions = {};
+    const trails = {};
+    const TRAIL_DURATION = 120000;
 
-    // Hämtar och visar bussarna
     async function updateBuses() {
       const status = document.getElementById('system-status');
       const count = document.getElementById('bus-count');
@@ -129,124 +63,109 @@ const positions = {};
 
       try {
         const response = await fetch(API_URL);
-
-        if (!response.ok) {
-          throw new Error('Kunde inte hämta data');
-        }
+        if (!response.ok) throw new Error('Kunde inte hämta data');
 
         const data = await response.json();
-
-        if (!Array.isArray(data.vehicles)) {
-          throw new Error('Felaktigt dataformat');
-        }
+        if (!Array.isArray(data.vehicles)) throw new Error('Felaktigt dataformat');
 
         const activeIds = new Set();
+        const now = Date.now();
 
         data.vehicles.forEach(bus => {
-  const lat = bus.latitude;
-  const lon = bus.longitude;
+          const lat = bus.latitude;
+          const lon = bus.longitude;
 
-  if (
-    typeof lat !== 'number' ||
-    typeof lon !== 'number' ||
-    !Number.isFinite(lat) ||
-    !Number.isFinite(lon)
-  ) return;
+          if (typeof lat !== 'number' || typeof lon !== 'number' ||
+              !Number.isFinite(lat) || !Number.isFinite(lon)) return;
 
-  activeIds.add(bus.id);
+          activeIds.add(bus.id);
+          const position = [lat, lon];
 
-  const position = [lat, lon];
-  const now = Date.now();
+          if (!positions[bus.id]) positions[bus.id] = [];
 
-  // Spara bussens positioner
-  if (!positions[bus.id]) {
-    positions[bus.id] = [];
-  }
+          const history = positions[bus.id];
+          const last = history[history.length - 1];
 
-  positions[bus.id].push({
-    lat,
-    lon,
-    time: now
-  });
+          // Lägg bara till en position om bussen faktiskt har flyttat sig
+          if (!last || last.lat !== lat || last.lon !== lon) {
+            history.push({ lat, lon, time: now });
+          }
 
-  // Behåll bara positioner från senaste 2 minuterna
-  positions[bus.id] = positions[bus.id].filter(
-    p => now - p.time <= 120000
-  );
+          // Behåll historik från de senaste två minuterna
+          positions[bus.id] = history.filter(p => now - p.time <= TRAIL_DURATION);
 
-  // Ta bort gammalt spår
-  if (trails[bus.id]) {
-    map.removeLayer(trails[bus.id]);
-  }
+          // Ta bort tidigare spår
+          if (trails[bus.id]) {
+            trails[bus.id].forEach(segment => map.removeLayer(segment));
+          }
+          trails[bus.id] = [];
 
-  // Rita nytt spår med gradvis avtagande styrka
-  const history = positions[bus.id];
+          const points = positions[bus.id];
 
-  for (let i = 1; i < history.length; i++) {
-    const age = now - history[i].time;
-    const opacity = Math.max(0.05, 1 - age / 120000);
+          // Rita spåret i segment med gradvis avtagande opacitet
+          for (let i = 1; i < points.length; i++) {
+            const age = now - points[i].time;
+            const opacity = Math.max(0.03, 1 - age / TRAIL_DURATION);
 
-    L.polyline(
-      [
-        [history[i - 1].lat, history[i - 1].lon],
-        [history[i].lat, history[i].lon]
-      ],
-      {
-        color: '#f0b429',
-        weight: 3,
-        opacity: opacity
-      }
-    ).addTo(map);
-  }
+            const segment = L.polyline([
+              [points[i - 1].lat, points[i - 1].lon],
+              [points[i].lat, points[i].lon]
+            ], {
+              color: '#f0b429',
+              weight: 3,
+              opacity: opacity
+            }).addTo(map);
 
-  const popup = `
-    <strong>X-trafik</strong><br>
-    Fordon: ${bus.id}<br>
-    Position: ${lat.toFixed(5)}, ${lon.toFixed(5)}
-  `;
+            trails[bus.id].push(segment);
+          }
 
-  if (busMarkers[bus.id]) {
-    busMarkers[bus.id].setLatLng(position);
-    busMarkers[bus.id].setPopupContent(popup);
-  } else {
-    busMarkers[bus.id] = L.circleMarker(position, {
-      radius: 6,
-      color: '#ffffff',
-      weight: 1,
-      fillColor: '#f0b429',
-      fillOpacity: 1
-    }).addTo(map);
+          const popup = `
+            <strong>X-trafik</strong><br>
+            Fordon: ${bus.id}<br>
+            Position: ${lat.toFixed(5)}, ${lon.toFixed(5)}
+          `;
 
-    busMarkers[bus.id].bindPopup(popup);
-  }
-});
+          if (busMarkers[bus.id]) {
+            busMarkers[bus.id].setLatLng(position);
+            busMarkers[bus.id].setPopupContent(popup);
+          } else {
+            busMarkers[bus.id] = L.circleMarker(position, {
+              radius: 6,
+              color: '#ffffff',
+              weight: 1,
+              fillColor: '#f0b429',
+              fillOpacity: 1
+            }).addTo(map);
 
-        // Ta bort bussar som inte längre finns i flödet
+            busMarkers[bus.id].bindPopup(popup);
+          }
+        });
+
+        // Ta bort bussar som försvunnit ur flödet
         Object.keys(busMarkers).forEach(id => {
           if (!activeIds.has(id)) {
             map.removeLayer(busMarkers[id]);
             delete busMarkers[id];
+
+            if (trails[id]) trails[id].forEach(segment => map.removeLayer(segment));
+            delete trails[id];
+            delete positions[id];
           }
         });
 
         count.textContent = activeIds.size;
         status.textContent = '● SYSTEM ONLINE';
         status.style.color = '#65d69a';
-
-        update.textContent =
-          'Senast uppdaterad: ' +
-          new Date().toLocaleTimeString('sv-SE');
+        update.textContent = 'Senast uppdaterad: ' + new Date().toLocaleTimeString('sv-SE');
 
       } catch (error) {
         console.error('Bussdatafel:', error);
-
         status.textContent = '● ANSLUTNINGSFEL';
         status.style.color = '#ff7777';
         update.textContent = 'Kunde inte hämta bussarnas positioner.';
       }
     }
 
-    // Hämta direkt och därefter var tionde sekund
     updateBuses();
     setInterval(updateBuses, 10000);
   </script>
