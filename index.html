@@ -30,6 +30,7 @@
     <h1>GÄVLEBUSSAR</h1>
     <span class="status" id="system-status">● ANSLUTER...</span>
   </header>
+
   <main>
     <aside>
       <h2>X-trafik</h2>
@@ -45,14 +46,12 @@
   <script>
     const map = L.map('map').setView([60.6745, 17.1417], 11);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '&copy; OpenStreetMap'
-}).addTo(map);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
 
     const API_URL = 'https://gavle-bussar-data.johanaxelnyman.workers.dev/';
-
     const busMarkers = {};
-
 
     async function updateBuses() {
       const status = document.getElementById('system-status');
@@ -67,7 +66,6 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         if (!Array.isArray(data.vehicles)) throw new Error('Felaktigt dataformat');
 
         const activeIds = new Set();
-        const now = Date.now();
 
         data.vehicles.forEach(bus => {
           const lat = bus.latitude;
@@ -78,44 +76,6 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
           activeIds.add(bus.id);
           const position = [lat, lon];
-
-          if (!positions[bus.id]) positions[bus.id] = [];
-
-          const history = positions[bus.id];
-          const last = history[history.length - 1];
-
-          // Lägg bara till en position om bussen faktiskt har flyttat sig
-          if (!last || last.lat !== lat || last.lon !== lon) {
-            history.push({ lat, lon, time: now });
-          }
-
-          // Behåll historik från de senaste två minuterna
-          positions[bus.id] = history.filter(p => now - p.time <= TRAIL_DURATION);
-
-          // Ta bort tidigare spår
-          if (trails[bus.id]) {
-            trails[bus.id].forEach(segment => map.removeLayer(segment));
-          }
-          trails[bus.id] = [];
-
-          const points = positions[bus.id];
-
-          // Rita spåret i segment med gradvis avtagande opacitet
-          for (let i = 1; i < points.length; i++) {
-            const age = now - points[i].time;
-            const opacity = Math.max(0.03, 1 - age / TRAIL_DURATION);
-
-            const segment = L.polyline([
-              [points[i - 1].lat, points[i - 1].lon],
-              [points[i].lat, points[i].lon]
-            ], {
-              color: '#f0b429',
-              weight: 3,
-              opacity: opacity
-            }).addTo(map);
-
-            trails[bus.id].push(segment);
-          }
 
           const popup = `
             <strong>X-trafik</strong><br>
@@ -139,22 +99,18 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           }
         });
 
-        // Ta bort bussar som försvunnit ur flödet
         Object.keys(busMarkers).forEach(id => {
           if (!activeIds.has(id)) {
             map.removeLayer(busMarkers[id]);
             delete busMarkers[id];
-
-            if (trails[id]) trails[id].forEach(segment => map.removeLayer(segment));
-            delete trails[id];
-            delete positions[id];
           }
         });
 
         count.textContent = activeIds.size;
         status.textContent = '● SYSTEM ONLINE';
         status.style.color = '#65d69a';
-        update.textContent = 'Senast uppdaterad: ' + new Date().toLocaleTimeString('sv-SE');
+        update.textContent = 'Senast uppdaterad: ' +
+          new Date().toLocaleTimeString('sv-SE');
 
       } catch (error) {
         console.error('Bussdatafel:', error);
