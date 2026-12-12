@@ -3,12 +3,7 @@
 <html lang="sv">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gävlebussar | Realtid</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, sans-serif; background: #101820; color: #fff; }
+  <meta name="viewport" content="width=device-width, in.; background: #101820; color: #fff; }
     header { height: 65px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; background: #182630; border-bottom: 1px solid #30414c; }
     header h1 { font-size: 19px; margin: 0; letter-spacing: 1px; }
     .status { color: #a4b5bd; font-size: 12px; }
@@ -46,9 +41,10 @@
   <script>
     const map = L.map('map').setView([60.6745, 17.1417], 11);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(map);
+    
+   L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap &copy; CARTO'
+}).addTo(map);
 
     const API_URL = 'https://gavle-bussar-data.johanaxelnyman.workers.dev/';
     const busMarkers = {};
