@@ -143,43 +143,83 @@
         const activeIds = new Set();
 
         data.vehicles.forEach(bus => {
-          const lat = bus.latitude;
-          const lon = bus.longitude;
+  const lat = bus.latitude;
+  const lon = bus.longitude;
 
-          if (
-            typeof lat !== 'number' ||
-            typeof lon !== 'number' ||
-            !Number.isFinite(lat) ||
-            !Number.isFinite(lon)
-          ) return;
+  if (
+    typeof lat !== 'number' ||
+    typeof lon !== 'number' ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon)
+  ) return;
 
-          activeIds.add(bus.id);
+  activeIds.add(bus.id);
 
-          const position = [lat, lon];
+  const position = [lat, lon];
+  const now = Date.now();
 
-          const popup = `
-            <strong>X-trafik</strong><br>
-            Fordon: ${bus.id}<br>
-            Position: ${lat.toFixed(5)}, ${lon.toFixed(5)}
-          `;
+  // Spara bussens positioner
+  if (!positions[bus.id]) {
+    positions[bus.id] = [];
+  }
 
-          if (busMarkers[bus.id]) {
-            // Flytta befintlig markör
-            busMarkers[bus.id].setLatLng(position);
-            busMarkers[bus.id].setPopupContent(popup);
-          } else {
-            // Skapa ny markör
-            busMarkers[bus.id] = L.circleMarker(position, {
-              radius: 6,
-              color: '#ffffff',
-              weight: 1,
-              fillColor: '#f0b429',
-              fillOpacity: 1
-            }).addTo(map);
+  positions[bus.id].push({
+    lat,
+    lon,
+    time: now
+  });
 
-            busMarkers[bus.id].bindPopup(popup);
-          }
-        });
+  // Behåll bara positioner från senaste 2 minuterna
+  positions[bus.id] = positions[bus.id].filter(
+    p => now - p.time <= 120000
+  );
+
+  // Ta bort gammalt spår
+  if (trails[bus.id]) {
+    map.removeLayer(trails[bus.id]);
+  }
+
+  // Rita nytt spår med gradvis avtagande styrka
+  const history = positions[bus.id];
+
+  for (let i = 1; i < history.length; i++) {
+    const age = now - history[i].time;
+    const opacity = Math.max(0.05, 1 - age / 120000);
+
+    L.polyline(
+      [
+        [history[i - 1].lat, history[i - 1].lon],
+        [history[i].lat, history[i].lon]
+      ],
+      {
+        color: '#f0b429',
+        weight: 3,
+        opacity: opacity
+      }
+    ).addTo(map);
+  }
+
+  const popup = `
+    <strong>X-trafik</strong><br>
+    Fordon: ${bus.id}<br>
+    Position: ${lat.toFixed(5)}, ${lon.toFixed(5)}
+  `;
+
+  if (busMarkers[bus.id]) {
+    busMarkers[bus.id].setLatLng(position);
+    busMarkers[bus.id].setPopupContent(popup);
+  } else {
+    busMarkers[bus.id] = L.circleMarker(position, {
+      radius: 6,
+      color: '#ffffff',
+      weight: 1,
+      fillColor: '#f0b429',
+      fillOpacity: 1
+    }).addTo(map);
+
+    busMarkers[bus.id].bindPopup(popup);
+  }
+});
 
         // Ta bort bussar som inte längre finns i flödet
         Object.keys(busMarkers).forEach(id => {
